@@ -1,3 +1,10 @@
+CircularBuffer 1.0 CircularBuffer.qml
 singleton Colours 1.0 Colours.qml
+singleton Cpu 1.0 Cpu.qml
+singleton Gpu 1.0 Gpu.qml
+singleton Memory 1.0 Memory.qml
+singleton NetworkUsage 1.0 NetworkUsage.qml
+ServiceRef 1.0 ServiceRef.qml
+singleton Storage 1.0 Storage.qml
 Visual 1.0 Visual.qml
 VisualSource 1.0 VisualSource.qml
