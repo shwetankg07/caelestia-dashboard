@@ -3,6 +3,8 @@ import "../components/native/bezier.js" as Bezier
 import "../components/native/indicators.js" as Indicators
 import "../components/native/wavy.js" as Wavy
 import "../components/native/analyse.js" as Analyse
+import "../components/native/buttonrow.js" as ButtonRow
+import "../components/native/spark.js" as Spark
 
 // The math behind the QML stand-ins for Caelestia's C++ items.
 QtObject {
@@ -53,6 +55,14 @@ QtObject {
     const res = Analyse.analyse(px)
     t.check("dominant colour is the 0xF8-quantised majority", res.dominant[0] === 200 && res.dominant[1] === 8 && res.dominant[2] === 8, JSON.stringify(res.dominant))
     t.check("transparent pixels are skipped", res.count === 4, res.count)
+    let r1 = ButtonRow.layout([{ iw: 50, ih: 20, fill: true, exp: 0 }, { iw: 40, ih: 30, fill: false, exp: 0 }, { iw: 50, ih: 20, fill: true, exp: 0 }], 300, 10)
+    t.check("button row shares the free width among fill items", JSON.stringify(r1.items.map(i => [i.x, i.width, i.height])) === JSON.stringify([[0, 120, 30], [130, 40, 30], [180, 120, 30]]), JSON.stringify(r1.items))
+    t.check("button row implicit size", r1.implicitWidth === 160 && r1.implicitHeight === 30, r1.implicitWidth + "x" + r1.implicitHeight)
+    r1 = ButtonRow.layout([{ iw: 50, ih: 20, fill: true, exp: 0 }, { iw: 40, ih: 20, fill: false, exp: 10 }, { iw: 50, ih: 20, fill: true, exp: 0 }], 300, 10)
+    t.check("a morphing middle button takes half from each neighbour", JSON.stringify(r1.items.map(i => [i.x, i.width])) === JSON.stringify([[0, 115], [125, 50], [185, 115]]), JSON.stringify(r1.items))
+    const sp = Spark.points([0, 512, 1024], 100, 50, 3, 0, 1024)
+    t.check("sparkline steps from the right edge", JSON.stringify(sp) === JSON.stringify([{ x: 50, y: 50 }, { x: 100, y: 25 }, { x: 150, y: 0 }]), JSON.stringify(sp))
+    t.check("sparkline needs 2 values", Spark.points([5], 100, 50, 3, 0, 10).length === 0)
     t.check("empty image has 0 luminance", Analyse.analyse([0, 0, 0, 0]).luminance === 0)
   }
 }

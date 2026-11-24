@@ -1,7 +1,11 @@
+BlobGroup 1.0 BlobGroup.qml
+BlobRect 1.0 BlobRect.qml
+ButtonRow 1.0 ButtonRow.qml
 CircularIndicatorManager 1.0 CircularIndicatorManager.qml
 FileSystemModel 1.0 FileSystemModel.qml
 ImageAnalyser 1.0 ImageAnalyser.qml
 LinearIndicatorManager 1.0 LinearIndicatorManager.qml
 LinearIndicatorSegment 1.0 LinearIndicatorSegment.qml
 RoundedMask 1.0 RoundedMask.qml
+SparklineItem 1.0 SparklineItem.qml
 WavyLine 1.0 WavyLine.qml
