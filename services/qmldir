@@ -1,10 +1,17 @@
+singleton Audio 1.0 Audio.qml
+BeatTracker 1.0 BeatTracker.qml
+CavaProvider 1.0 CavaProvider.qml
 CircularBuffer 1.0 CircularBuffer.qml
 singleton Colours 1.0 Colours.qml
 singleton Cpu 1.0 Cpu.qml
 singleton Gpu 1.0 Gpu.qml
+singleton Lyrics 1.0 Lyrics.qml
 singleton Memory 1.0 Memory.qml
 singleton NetworkUsage 1.0 NetworkUsage.qml
+singleton Players 1.0 Players.qml
 ServiceRef 1.0 ServiceRef.qml
 singleton Storage 1.0 Storage.qml
+singleton Time 1.0 Time.qml
 Visual 1.0 Visual.qml
 VisualSource 1.0 VisualSource.qml
+singleton Weather 1.0 Weather.qml
