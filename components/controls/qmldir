@@ -1,0 +1,12 @@
+ButtonBase 1.0 ButtonBase.qml
+CircularIndicator 1.0 CircularIndicator.qml
+CircularProgress 1.0 CircularProgress.qml
+CustomMouseArea 1.0 CustomMouseArea.qml
+IconButton 1.0 IconButton.qml
+LoadingIndicator 1.0 LoadingIndicator.qml
+MenuItem 1.0 MenuItem.qml
+Menu 1.0 Menu.qml
+SplitButton 1.0 SplitButton.qml
+StyledProgressBar 1.0 StyledProgressBar.qml
+StyledScrollBar 1.0 StyledScrollBar.qml
+StyledSlider 1.0 StyledSlider.qml
