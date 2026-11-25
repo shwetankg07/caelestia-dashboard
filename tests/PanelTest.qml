@@ -25,7 +25,7 @@ Item {
       t.check("shape spans the card plus both corners", Math.abs(p.region.width - p.card.width - 2 * p.rr) < 1 && p.rr > 0, p.region.width)
       t.check("shape starts at the bar edge", p.region.y === 0, p.region.y)
       p.grabToImage(r => {
-        t.check("renders", r.saveToFile(Quickshell.shellDir + "/p/tests/out/panel.png"))
+        t.check("renders", r.saveToFile(Quickshell.env("DASH_OUT") + "/panel.png"))
         state.dashboard = false
         later(1200, () => { t.check("hidden after close", p.shown === 0 && !p.card.visible, p.shown); t.finish() })
       })

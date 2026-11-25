@@ -1,9 +1,10 @@
 import QtQuick
-import QtQuick.Shapes
 import "wavy.js" as Wavy
 
 // QML stand-in for Caelestia's C++ WavyLine: a sine wave along a line or an arc.
-Shape {
+// Painted like the original (a QQuickPaintedItem), so an animating wave is a cheap
+// repaint, not a shape re-traced every frame.
+Canvas {
   id: root
 
   enum PathType { Linear, Arc }
@@ -23,18 +24,23 @@ Shape {
 
   readonly property var points: {
     const p = { width: width, height: height, lineWidth: lineWidth, amplitudeMultiplier: amplitudeMultiplier, frequency: frequency, startX: startX, fullLength: fullLength, waveProgress: waveProgress, value: value, startAngle: startAngle, fullAngle: fullAngle, radius: radius }
-    return (pathType === WavyLine.Arc ? Wavy.arcPoints(p) : Wavy.linearPoints(p)).map(q => Qt.point(q.x, q.y))
+    return pathType === WavyLine.Arc ? Wavy.arcPoints(p) : Wavy.linearPoints(p)
   }
 
-  preferredRendererType: Shape.CurveRenderer
+  onPointsChanged: requestPaint()
+  onColorChanged: requestPaint()
 
-  ShapePath {
-    strokeColor: root.points.length > 1 ? root.color : "transparent"
-    strokeWidth: root.lineWidth
-    fillColor: "transparent"
-    capStyle: ShapePath.RoundCap
-    joinStyle: ShapePath.RoundJoin
-
-    PathPolyline { path: root.points }
+  onPaint: {
+    const ctx = getContext("2d")
+    ctx.reset()
+    if (points.length < 2) return
+    ctx.strokeStyle = color
+    ctx.lineWidth = lineWidth
+    ctx.lineCap = "round"
+    ctx.lineJoin = "round"
+    ctx.beginPath()
+    ctx.moveTo(points[0].x, points[0].y)
+    for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y)
+    ctx.stroke()
   }
 }

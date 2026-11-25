@@ -9,7 +9,8 @@ QtObject {
 
   // In C++ this only reads its argument, so a binding that calls it depends on it.
   function dependency(value) {}
-  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
+  // NaN (a 0/0 ripple ratio) clamps to lo, so no NaN alpha reaches QColor.
+  function clamp(v, lo, hi) { return isNaN(v) ? lo : Math.max(lo, Math.min(hi, v)) }
   // Also maps Quickshell's qs:@/qs/ scheme, which files loaded from the shell root use.
   function toLocalFile(url) {
     const s = String(url)

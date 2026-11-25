@@ -14,10 +14,10 @@ PanelWindow {
 
   visible: state.dashboard || panel.card.offsetScale < 1
   color: "transparent"
-  anchors { top: true; left: true; right: true }
+  // Full height and a fixed size: tab changes resize the card inside, never the surface.
+  anchors { top: true; bottom: true; left: true; right: true }
   margins.top: bar && typeof bar.barSizeFor === "function" && screen ? bar.barSizeFor(screen.name) : (bar ? bar.barSize : 0)
   exclusionMode: ExclusionMode.Ignore
-  implicitHeight: Math.max(1, panel.implicitHeight)
   WlrLayershell.namespace: "shwetankg07-dashboard"
   WlrLayershell.layer: WlrLayer.Top
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
