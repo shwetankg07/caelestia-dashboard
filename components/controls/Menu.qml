@@ -7,7 +7,6 @@ import "../../config"
 import "../../components"
 import "../../components/effects"
 import "../../services"
-import "../../modules/drawers"
 
 MouseArea {
     id: root

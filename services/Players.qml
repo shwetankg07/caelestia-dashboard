@@ -5,7 +5,6 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
 import "../config"
-import "../components/misc"
 
 Singleton {
     id: root
