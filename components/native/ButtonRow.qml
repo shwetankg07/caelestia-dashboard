@@ -15,12 +15,20 @@ Item {
     fill: c.fillWidth === undefined ? undefined : !!c.fillWidth,
     exp: Number(c.shapeMorphExpansion) || 0
   }))
-  readonly property var result: Layout.layout(inputs, width, spacing)
+  readonly property var size: Layout.implicitSize(inputs, spacing)
 
-  implicitWidth: result.implicitWidth
-  implicitHeight: result.implicitHeight
+  implicitWidth: size.width
+  implicitHeight: size.height
 
-  onResultChanged: {
+  // Imperative like the C++ relayout(): writing child sizes from a binding would loop
+  // back through their implicit sizes.
+  onInputsChanged: Qt.callLater(relayout)
+  onWidthChanged: Qt.callLater(relayout)
+  onSpacingChanged: Qt.callLater(relayout)
+  Component.onCompleted: relayout()
+
+  function relayout() {
+    const result = Layout.layout(inputs, width, spacing)
     for (let i = 0; i < laidOut.length && i < result.items.length; i++) {
       const c = laidOut[i], r = result.items[i]
       c.x = r.x

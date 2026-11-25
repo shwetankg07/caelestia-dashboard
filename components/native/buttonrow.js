@@ -29,3 +29,9 @@ function layout(children, width, spacing) {
   }
   return { items: items, implicitWidth: reserved + unreserved + totalSpacing, implicitHeight: maxHeight }
 }
+
+// The row's implicit size alone. It never reads the row's width, the way the C++ one does not.
+function implicitSize(children, spacing) {
+  const r = layout(children, 0, spacing)
+  return { width: r.implicitWidth, height: r.implicitHeight }
+}

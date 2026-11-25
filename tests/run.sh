@@ -9,9 +9,17 @@ for d in Commons Ui services; do ln -s "/usr/share/omarchy/shell/$d" "$ROOT/$d";
 ln -s "$P" "$ROOT/p"
 cp "$P/tests/shell.qml" "$ROOT/shell.qml"
 names="${*:-$(cd "$P/tests" && ls ./*Test.qml | sed 's|^\./||; s/\.qml$//' | tr '\n' ' ')}"
-out="$ROOT/out.log"
-DASH_TESTS="$names" DASH_OUT="$P/tests/out" QT_QPA_PLATFORM=offscreen timeout 120 qs -p "$ROOT/shell.qml" >"$out" 2>&1
-grep -E '(PASS|FAIL|DONE|INFO) ' "$out" | sed -E 's/^.*qml[^:]*: //'
-warn=$(grep -E "qs:@/qs/p/|@p/|$ROOT/p/|$P/" "$out" | grep -vE '(PASS|FAIL|DONE|INFO) ')
-[ -n "$warn" ] && { echo "QML WARNINGS:"; echo "$warn"; }
-grep -q 'DONE 0 failed' "$out" && [ -z "$warn" ]
+# One Quickshell per test, so one test's open dashboard cannot hold another's services.
+# Offscreen Qt Quick uses the software scene graph: shader effects (MultiEffect, so every
+# ClipRect) draw nothing in tests/out PNGs. Shapes, text and layout are still real.
+fail=0
+for n in $names; do
+  out="$ROOT/$n.log"
+  DASH_TESTS="$n" QT_QPA_PLATFORM=offscreen timeout 120 qs -p "$ROOT/shell.qml" >"$out" 2>&1
+  grep -E '(PASS|FAIL|DONE|INFO) ' "$out" | sed -E 's/^.*qml[^:]*: //; s/^DONE/DONE '"$n"':/'
+  # A missing ~/.face is normal: Caelestia shows its fallback icon, Qt still logs the miss.
+  warn=$(grep -E "qs:@/qs/p/|@p/|$ROOT/p/|$P/" "$out" | grep -vE '(PASS|FAIL|DONE|INFO) |Cannot open: file://.*/\.face$')
+  [ -n "$warn" ] && { echo "QML WARNINGS ($n):"; echo "$warn"; }
+  grep -q 'DONE 0 failed' "$out" && [ -z "$warn" ] || fail=1
+done
+exit $fail
