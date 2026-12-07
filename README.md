@@ -18,7 +18,7 @@ omarchy plugin disable omarchy.clock
 
 ### Dependencies
 
-- `cava` for the media visualiser: `sudo pacman -S cava`
+- `cava` for the media visualiser (in the Arch `extra` repo)
 - `curl` for weather (from [Open-Meteo](https://open-meteo.com), no key needed)
 - `nvidia-smi` only if you want GPU stats on an NVIDIA card
 
