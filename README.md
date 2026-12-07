@@ -1,4 +1,4 @@
-# Dashboard (Caelestia port)
+# Caelestia Dashboard
 
 Caelestia's dashboard for the Omarchy bar. It is a clock for the middle of the bar;
 hover it and the dashboard drops down from the bar with weather, calendar, system rings,
