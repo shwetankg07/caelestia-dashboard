@@ -93,7 +93,7 @@ Singleton {
 
   // GET with curl; onDone(text) on success, onFail() otherwise. Stale replies are dropped.
   function fetch(url, headers, rid, onDone, onFail) {
-    const args = ["curl", "-sSfL", "--max-time", "10", "-H", "Accept: application/json"]
+    const args = ["curl", "-sSfL", "--proto", "=https", "--proto-redir", "=https", "--max-time", "10", "--max-filesize", "524288", "-H", "Accept: application/json"]
     for (const h of headers) args.push("-H", h)
     args.push(url)
     const p = fetcher.createObject(root, { command: args })
@@ -119,6 +119,9 @@ Singleton {
     lyricCandidates = []
     offset = 0
     select(invalidCandidate)
+    // Online lookups send the track's title, artist, album and length to LRCLIB and
+    // NetEase, so they only run once the user turns on onlineLyrics (config/settings.js).
+    if (!UserSettings.onlineLyrics) { tryLocal(rid); return }
     searchLrclibCandidates(rid)
     searchNetEaseCandidates(rid)
     if (preferredBackend === LyricsBackend.LRCLIB) tryLrclib(rid)
@@ -128,6 +131,7 @@ Singleton {
 
   function chainNext(failed, rid) {
     if (rid !== requestId) return
+    if (!UserSettings.onlineLyrics) { loading = false; return }
     if (preferredBackend !== LyricsBackend.Auto) { loading = false; return }
     if (failed === LyricsBackend.Local) tryLrclib(rid)
     else if (failed === LyricsBackend.LRCLIB) tryNetEase(rid)
@@ -240,12 +244,18 @@ Singleton {
   onSelectedCandidateChanged: {
     if (internalSelect || !selectedCandidate || selectedCandidate.id === "") return
     const c = selectedCandidate
+    if (c.backend !== LyricsBackend.Local && !UserSettings.onlineLyrics) return
     const rid = ++requestId
     backend = c.backend
     loading = true
     if (c.backend === LyricsBackend.LRCLIB) fetchLrclibById(c.id, rid)
     else if (c.backend === LyricsBackend.NetEase) fetchNetEaseLyricsById(c.id, rid)
     else if (c.backend === LyricsBackend.Local) readLocal(c.id, rid, false)
+  }
+
+  Connections {
+    target: UserSettings
+    function onOnlineLyricsChanged() { root.refresh() }
   }
 
   Timer {

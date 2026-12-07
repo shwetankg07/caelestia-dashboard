@@ -11,3 +11,4 @@ singleton Toaster 1.0 Toaster.qml
 singleton Tokens 1.0 Tokens.qml
 singleton Tr 1.0 Tr.qml
 singleton Units 1.0 Units.qml
+singleton UserSettings 1.0 UserSettings.qml

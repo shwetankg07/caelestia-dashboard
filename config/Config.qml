@@ -43,7 +43,7 @@ QtObject {
   }
 
   readonly property QtObject services: QtObject {
-    readonly property string weatherLocation: ""
+    readonly property string weatherLocation: UserSettings.weatherLocation
     readonly property int weatherUnits: TemperatureUnit.Auto
     readonly property int sensorUnits: TemperatureUnit.Celsius
     readonly property int dataUnits: DataUnit.Binary

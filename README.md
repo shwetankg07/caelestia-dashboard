@@ -19,10 +19,50 @@ omarchy plugin disable omarchy.clock
 ### Dependencies
 
 - `cava` for the media visualiser (in the Arch `extra` repo)
-- `curl` for weather (from [Open-Meteo](https://open-meteo.com), no key needed)
+- `curl` for online lyrics, if you turn them on
 - `nvidia-smi` only if you want GPU stats on an NVIDIA card
 
 Everything else ships with Omarchy.
+
+## Settings
+
+Weather and online lyrics are **off** until you turn them on. Put the options you want in
+`~/.config/omarchy/caelestia.json`. The dashboard reads the file again when you save it.
+
+```json
+{
+  "weatherLocation": "Pune",
+  "weatherAutoLocate": false,
+  "onlineLyrics": false
+}
+```
+
+| Option | Default | What it does |
+|---|---|---|
+| `weatherLocation` | `""` | A city name or `"lat,lon"`. Empty means no weather. |
+| `weatherAutoLocate` | `false` | If `weatherLocation` is empty, find your location from your IP address. |
+| `onlineLyrics` | `false` | Look up lyrics online when no local `.lrc` file matches. |
+
+The Caelestia Lock plugin reads the same file, so one `weatherLocation` serves both.
+
+## What goes over the network
+
+The dashboard makes its own requests only after you set one of the options above. They all use
+HTTPS, stop after 10 seconds, and are cut off past 512 KiB.
+
+The one exception is cover art. The media player gives the dashboard an image address for the
+playing track (for example a Spotify image, or a YouTube thumbnail for a video in your browser),
+and the dashboard loads that image, as other media widgets do.
+
+| When | Service | What it gets |
+|---|---|---|
+| `weatherLocation` is a city name | [Open-Meteo geocoding](https://open-meteo.com) | the city name |
+| `weatherLocation` is `"lat,lon"` | [Nominatim](https://nominatim.openstreetmap.org) (OpenStreetMap) | those coordinates, to name the city |
+| `weatherAutoLocate` is on | [ipwho.is](https://ipwho.is) | your IP address |
+| any weather option is set | [Open-Meteo forecast](https://open-meteo.com) | the coordinates |
+| `onlineLyrics` is on | [LRCLIB](https://lrclib.net) and [NetEase Cloud Music](https://music.163.com) | the playing track's title, artist, album and length |
+
+Lyrics from `.lrc` files in `~/Music/Lyrics` always work and never leave your machine.
 
 ## Remove
 

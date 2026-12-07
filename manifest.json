@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "id": "shwetankg07.dashboard",
   "name": "Caelestia Dashboard",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "shwetankg07",
   "license": "GPL-3.0-only",
   "description": "Caelestia's dashboard, ported to Omarchy: hover the clock and it drops down from the bar with weather, calendar, system rings, the beat-synced bongo cat, a media tab with visualiser and lyrics, performance and weather tabs.",

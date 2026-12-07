@@ -4,7 +4,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../config"
+import "../config/settings.js" as Settings
 import "../utils"
+import "weather.js" as WeatherModel
 
 Singleton {
     id: root
@@ -16,7 +18,6 @@ Singleton {
     property list<var> hourlyForecast
 
     property bool ipApiRequestPending: false
-    property double ipApiBlockedUntil: 0
     property bool citiesLoaded: false
     property string pendingCoords
 
@@ -37,74 +38,60 @@ Singleton {
         return Units.formatTemp(value, unit, compact);
     }
 
+    // No location and no auto-locate opt-in (see config/settings.js): no lookups at all.
+    function clearWeather(): void {
+        loc = "";
+        city = "";
+        cc = null;
+        forecast = [];
+        hourlyForecast = [];
+    }
+
     function reload(): void {
         const configLocation = GlobalConfig.services.weatherLocation;
+        const plan = Settings.weatherPlan(configLocation, UserSettings.weatherAutoLocate);
 
-        if (configLocation) {
-            if (configLocation.indexOf(",") !== -1 && !isNaN(parseFloat(configLocation.split(",")[0]))) {
-                loc = configLocation;
-                fetchCityFromCoords(configLocation);
-            } else {
-                fetchCoordsFromCity(configLocation);
-            }
-        } else if ((!loc || timer.elapsed() > 900) && !ipApiRequestPending && Date.now() >= ipApiBlockedUntil) {
+        if (plan === "off") {
+            clearWeather();
+        } else if (plan === "coords") {
+            loc = configLocation.split(",").map(s => s.trim()).join(",");
+            fetchCityFromCoords(loc);
+        } else if (plan === "city") {
+            fetchCoordsFromCity(configLocation);
+        } else if ((!loc || timer.elapsed() > 900) && !ipApiRequestPending) {
             ipApiRequestPending = true;
 
-            Requests.get("http://ip-api.com/json?fields=status,message,city,lat,lon", (text, metadata) => {
+            Requests.get("https://ipwho.is/?fields=success,message,city,latitude,longitude", text => {
                 ipApiRequestPending = false;
-                recordIpApiRateLimit(metadata);
 
-                // Protect against stale responses overwriting the manually-set location,
-                // in case the config was updated while this request was in-flight.
-                if (GlobalConfig.services.weatherLocation)
+                // The settings may have changed while this request was in flight.
+                if (Settings.weatherPlan(GlobalConfig.services.weatherLocation, UserSettings.weatherAutoLocate) !== "auto")
                     return;
 
                 let response;
                 try {
                     response = JSON.parse(text);
                 } catch (error) {
-                    console.warn(lc, `Unable to parse response from ip-api: ${error}`);
+                    console.warn(lc, `Unable to parse response from ipwho.is: ${error}`);
                     return;
                 }
 
-                const lat = Number(response.lat);
-                const lon = Number(response.lon);
+                const lat = Number(response.latitude);
+                const lon = Number(response.longitude);
 
-                if (response.status !== "success" || !Number.isFinite(lat) || !Number.isFinite(lon)) {
-                    console.warn(lc, `ip-api lookup failed: ${response.message ?? "invalid response"}`);
+                if (response.success !== true || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+                    console.warn(lc, `ipwho.is lookup failed: ${response.message ?? "invalid response"}`);
                     return;
                 }
 
-                city = fixCityName(response.city ?? "");
+                city = fixCityName(String(response.city ?? "").slice(0, 100));
                 timer.restart();
                 loc = `${lat},${lon}`;
-            }, (error, metadata) => {
+            }, error => {
                 ipApiRequestPending = false;
-
-                if (!recordIpApiRateLimit(metadata))
-                    console.warn(lc, `ip-api request failed: ${error}`);
+                console.warn(lc, `ipwho.is request failed: ${error}`);
             });
         }
-    }
-
-    function recordIpApiRateLimit(metadata: var): bool {
-        const remainingHeader = metadata?.headers?.["x-rl"];
-        const exhausted = remainingHeader !== undefined && Number(remainingHeader) === 0;
-
-        if (metadata?.statusCode !== 429 && !exhausted)
-            return false;
-
-        const ttlHeader = metadata?.headers?.["x-ttl"];
-        const ttl = Number(ttlHeader);
-
-        const delaySeconds = Number.isFinite(ttl) ? Math.max(1, Math.ceil(ttl) + 1) : 61;
-
-        const delayMs = delaySeconds * 1000;
-        ipApiBlockedUntil = Date.now() + delayMs;
-        ipApiRetryTimer.interval = delayMs;
-        ipApiRetryTimer.restart();
-
-        return true;
     }
 
     function fixCityName(cityName: string): string {
@@ -213,16 +200,22 @@ Singleton {
         const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityName)}&count=1&language=${lang}&format=json`;
 
         Requests.get(url, text => {
-            const json = JSON.parse(text);
-            if (json.results && json.results.length > 0) {
-                const result = json.results[0];
-                loc = result.latitude + "," + result.longitude;
-                city = fixCityName(result.name);
-            } else {
-                loc = "";
-                reload();
+            let json = {};
+            try {
+                json = JSON.parse(text);
+            } catch (error) {
+                console.warn(lc, `Unable to parse response from the geocoder: ${error}`);
             }
-        });
+            const result = Array.isArray(json.results) ? json.results[0] : null;
+            if (result && Number.isFinite(Number(result.latitude)) && Number.isFinite(Number(result.longitude))) {
+                loc = Number(result.latitude) + "," + Number(result.longitude);
+                city = fixCityName(String(result.name ?? "").slice(0, 100));
+            } else {
+                // Not found: stop here. Calling reload() again would search for the same city forever.
+                console.warn(lc, `No place called "${cityName}"`);
+                clearWeather();
+            }
+        }, error => console.warn(lc, `Geocoding request failed: ${error}`));
     }
 
     function fetchWeatherData(): void {
@@ -231,51 +224,20 @@ Singleton {
             return;
 
         Requests.get(url, text => {
-            const json = JSON.parse(text);
-            if (!json.current || !json.daily)
+            let json = null;
+            try {
+                json = JSON.parse(text);
+            } catch (error) {
+                console.warn(lc, `Unable to parse response from Open-Meteo: ${error}`);
                 return;
-
-            cc = {
-                weatherCode: json.current.weather_code,
-                tempC: json.current.temperature_2m,
-                feelsLikeC: json.current.apparent_temperature,
-                humidity: json.current.relative_humidity_2m,
-                windSpeed: json.current.wind_speed_10m,
-                isDay: json.current.is_day,
-                sunrise: json.daily.sunrise[0].replace("T", " "),
-                sunset: json.daily.sunset[0].replace("T", " ")
-            };
-
-            const forecastList = [];
-            for (let i = 0; i < json.daily.time.length; i++)
-                forecastList.push({
-                    date: json.daily.time[i].replace(/-/g, "/"),
-                    maxTempC: json.daily.temperature_2m_max[i],
-                    minTempC: json.daily.temperature_2m_min[i],
-                    weatherCode: json.daily.weather_code[i],
-                    icon: Icons.getWeatherIcon(json.daily.weather_code[i])
-                });
-            forecast = forecastList;
-
-            const hourlyList = [];
-            const now = new Date();
-            for (let i = 0; i < json.hourly.time.length; i++) {
-                const time = new Date(json.hourly.time[i].replace("T", " "));
-
-                if (time < now)
-                    continue;
-
-                hourlyList.push({
-                    timestamp: json.hourly.time[i],
-                    hour: time.getHours(),
-                    tempC: Math.round(json.hourly.temperature_2m[i]),
-                    precipChance: json.hourly.precipitation_probability[i],
-                    weatherCode: json.hourly.weather_code[i],
-                    icon: Icons.getWeatherIcon(json.hourly.weather_code[i])
-                });
             }
-            hourlyForecast = hourlyList;
-        });
+            const model = WeatherModel.build(json, new Date(), code => Icons.getWeatherIcon(code));
+            if (!model)
+                return;
+            cc = model.cc;
+            forecast = model.daily;
+            hourlyForecast = model.hourly;
+        }, error => console.warn(lc, `Open-Meteo request failed: ${error}`));
     }
 
     function getWeatherUrl(): string {
@@ -341,28 +303,19 @@ Singleton {
         target: GlobalConfig.services
     }
 
+    Connections {
+        function onWeatherAutoLocateChanged(): void {
+            root.reload();
+        }
+
+        target: UserSettings
+    }
+
     Timer {
         interval: 3600000 // 1 hour
         running: true
         repeat: true
         onTriggered: fetchWeatherData()
-    }
-
-    Timer {
-        id: ipApiRetryTimer
-
-        repeat: false
-
-        onTriggered: {
-            const remaining = root.ipApiBlockedUntil - Date.now();
-
-            if (remaining > 0) {
-                interval = Math.ceil(remaining);
-                restart();
-            } else {
-                root.reload();
-            }
-        }
     }
 
     Timer {
